@@ -535,3 +535,49 @@ textarea.custom { width: 100%; min-height: 110px; background: var(--panel2); bor
   .home { grid-template-columns: 1fr; }
   .modes { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---------- Grafikler (dataviz: ince işaretler, silik ızgara, metin tonları) ---------- */
+:root {
+  --series-1: #338ced; /* DBK — mavi */
+  --series-2: #e76624; /* Q hayaleti — turuncu */
+  --series-3: #00a888; /* Doğruluk — su yeşili */
+  --grid: #303030;
+  --axis: #474747;
+  --seq-100: #cce3fd; --seq-200: #9dc8f7; --seq-300: #6aabf1; --seq-400: #338ced;
+  --seq-500: #2370cd; --seq-600: #1757ac; --seq-700: #0e3d7e;
+}
+:root[data-theme='light'] {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+}
+.viz { position: relative; }
+.viz svg { display: block; width: 100%; height: auto; overflow: visible; }
+.viz .gridline { stroke: var(--grid); stroke-width: 1; }
+.viz .baseline { stroke: var(--axis); stroke-width: 1; }
+.viz .tick { fill: var(--muted); font-size: 11px; font-family: var(--sans); }
+.viz .endlabel { fill: var(--text); font-size: 12px; font-weight: 600; font-family: var(--mono); }
+.viz .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.viz .area { opacity: 0.1; }
+.viz .dot { stroke: var(--panel); stroke-width: 2; }
+.viz .cross { stroke: var(--axis); stroke-width: 1; }
+.viz .barlabel { fill: var(--text); font-size: 12px; font-family: var(--sans); }
+.viz .barval { fill: var(--text); font-size: 12px; font-family: var(--mono); }
+.viz-tip {
+  position: absolute; pointer-events: none; background: var(--panel2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 10px; font-size: 13px; box-shadow: var(--shadow); white-space: nowrap;
+  transform: translate(-50%, -110%); opacity: 0; transition: opacity 0.1s; z-index: 5;
+}
+.viz-tip.on { opacity: 1; }
+.viz-tip .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.viz-empty { color: var(--muted); padding: 30px 0; text-align: center; font-size: 14px; }
+details.tableview { margin-top: 8px; font-size: 13px; color: var(--muted); }
+details.tableview summary { cursor: pointer; }
+details.tableview table { margin-top: 6px; }
+.heat-legend { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.heat-legend .ramp { width: 160px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, var(--seq-100), var(--seq-300), var(--seq-500), var(--seq-700)); }
+
+.kb.heat-map .key:not(.heat):not(.special) { background: var(--key-bg); border-color: var(--line); color: var(--faint); }
+.kb.heat-map .key.homing::after { display: none; }

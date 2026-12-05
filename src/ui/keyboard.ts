@@ -129,13 +129,16 @@ export class KeyboardView {
   }
 
   /** İstatistik ısı haritası için tuş renkleri */
-  setHeat(values: Map<string, { color: string; title: string; text?: string }>): void {
+  setHeat(values: Map<string, { color: string; fg?: string; title: string; text?: string }>): void {
     for (const [code, el] of this.keys) {
       const v = values.get(code);
       el.style.removeProperty('--heat');
+      el.style.removeProperty('color');
       el.removeAttribute('title');
+      el.querySelector('.heat-val')?.remove();
       if (v) {
         el.style.setProperty('--heat', v.color);
+        if (v.fg) el.style.color = v.fg;
         el.title = v.title;
         el.classList.add('heat');
         if (v.text !== undefined) {
