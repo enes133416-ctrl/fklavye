@@ -290,11 +290,11 @@ export function playScreen(app: App, params?: Record<string, unknown>): Screen {
 
   function exit(): void {
     closeOverlay();
+    // Erken bitirilen turun o ana kadarki sonucu da kaydedilsin
+    if (round) round.abort?.(performance.now());
     if (round) {
-      const r = round;
+      round.destroy?.();
       round = null;
-      r.abort?.(performance.now());
-      r.destroy?.();
     }
     if (ctrl.outcomes.some((o) => o.result.chars > 0)) finishAll(true);
     else app.go('home');
