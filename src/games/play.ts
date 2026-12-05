@@ -53,9 +53,9 @@ export function playScreen(app: App, params?: Record<string, unknown>): Screen {
 
   const offMode = app.onModeChange(() => (modeChip.textContent = app.inputModeLabel()));
 
-  function refreshKeyboard(): void {
+  function refreshKeyboard(full = false): void {
     kb.setOpen(charSet(d.progress.open), shiftOpen(d.progress.open));
-    fb.refreshHint();
+    fb.refreshHint(full ? 0 : undefined);
   }
 
   function renderPhases(): void {
@@ -79,7 +79,7 @@ export function playScreen(app: App, params?: Record<string, unknown>): Screen {
     arena.className = 'arena';
     title.textContent = spec.title;
     sub.textContent = spec.subtitle ?? '';
-    refreshKeyboard();
+    refreshKeyboard(Boolean(spec.introKey));
     renderPhases();
     if (d.settings.ergoTips) tip.textContent = '💡 ' + ERGO_TIPS[tipIdx++ % ERGO_TIPS.length];
     const env: RoundEnv = {

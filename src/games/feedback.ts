@@ -26,8 +26,9 @@ export class Feedback {
     this.refreshHint();
   }
 
-  refreshHint(): void {
-    this.level = hintLevel(this.app);
+  /** override: tanışma turunda tam ipucu (0) */
+  refreshHint(override?: number): void {
+    this.level = override ?? hintLevel(this.app);
     this.kb.setHint(this.level);
     this.wrap.classList.toggle('hide-hands', this.level >= 2);
   }
