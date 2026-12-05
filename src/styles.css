@@ -509,7 +509,12 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .boss-node { font-size: 28px; }
 
 /* Ayarlar */
-.settings { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.settings { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.settings > .grid { display: flex; flex-direction: column; gap: 18px; }
+.settings .seg { flex-wrap: wrap; max-width: 62%; }
+.seg button.on { background: color-mix(in srgb, var(--accent) 28%, var(--panel2)); color: var(--text); font-weight: 600; }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.field > :not(label) { flex-shrink: 0; }
 .field { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .field:last-child { border-bottom: 0; }
 .field label { flex: 1; }

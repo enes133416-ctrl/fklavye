@@ -52,7 +52,7 @@ export function homeScreen(app: App): Screen {
     'div',
     { class: 'modes' },
     ...MODES.map((m, i) => {
-      const disabled = (m.id === 'story' && !storyOk) || (m.id !== 'practice' && m.id !== 'boss' && m.id in d.settings.games && false);
+      const disabled = m.id === 'story' && !storyOk;
       const suggested = (m.id === 'hunt' && ghosts.length > 0 && (d.stats.keys[ghosts[0]]?.ghosts ?? 0) >= 3) || (m.id === 'boss' && bossUnit !== null && Object.keys(p.bossWins).length < 1 && p.open.length > 4);
       return h(
         'button',
