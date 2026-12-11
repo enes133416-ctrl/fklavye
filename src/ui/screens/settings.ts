@@ -84,7 +84,7 @@ export function settingsScreen(app: App): Screen {
       h('h2', null, 'Yazma'),
       field(
         'Giriş modu',
-        `Sanal F: Windows düzeni ne olursa olsun fiziksel tuşları F’ye çevirir. Gerçek F: Windows’ta “Türkçe F” açıkken. Şu an: ${app.inputModeLabel()}`,
+        `Önerilen: Otomatik. Sanal F, Windows düzeni ne olursa olsun fiziksel tuşları F’ye çevirir. Gerçek F yalnız Windows’ta “Türkçe F” algılanınca devreye girer; Q açıksa kendiliğinden Sanal F kullanılır. Şu an: ${app.inputModeLabel()}`,
         seg('input', [{ v: 'auto', label: 'Otomatik' }, { v: 'virtual', label: 'Sanal F' }, { v: 'real', label: 'Gerçek F' }], S('inputMode').get, S('inputMode').set),
       ),
       field('Hata modu', 'Başlangıçta “hatada dur” önerilir: yanlış tuşta ilerleme olmaz.', seg('err', [{ v: 'stop', label: 'Hatada dur' }, { v: 'fluent', label: 'Akıcı' }], S('errorMode').get, S('errorMode').set)),

@@ -11,6 +11,7 @@ import { KEY_BY_CHAR } from '../layout/fLayout';
 import { isVowel, TR_BACK_VOWELS, TR_FRONT_VOWELS, trLower, trUpper, isLetter } from '../layout/turkish';
 import { paramsFor } from './difficulty';
 import { pick, weightedPick, type Rng } from './rng';
+import { CAPS_KEY, CTRL_KEY, DIGITS, ENTER_KEY, NEWLINE, SHIFT_KEY, SYMBOLS } from '../layout/special';
 
 export interface GenOptions {
   open: Set<string>;
@@ -33,6 +34,14 @@ export interface GenOptions {
   punctuation?: boolean;
   /** En fazla uzunluk (oyunlar için) */
   maxLen?: number;
+  /** Enter açık: cümle/satır sonlarında satır atla */
+  enter?: boolean;
+  /** Caps Lock açık: ara sıra tamamı büyük kelimeler */
+  caps?: boolean;
+  /** Çalışılabilecek Ctrl kısayolu karakterleri */
+  shortcuts?: string[];
+  /** Rakam/sembol/özel tuş yoğunluğu çarpanı (bölümlerde yükseltilir) */
+  extraBoost?: number;
 }
 
 const poolCache = new Map<string, string[]>();
@@ -167,7 +176,7 @@ export function generateWords(o: GenOptions): string[] {
   const weakPool = scored.slice(0, cut);
   const comfy = scored.slice(cut).map((x) => x.w);
   const comfyPool = comfy.length ? comfy : pool;
-  const focus = (o.focus ?? []).filter((f) => o.open.has(f));
+  const focus = (o.focus ?? []).filter((f) => o.open.has(f) && isLetter(f));
   const focusPool = focus.length ? pool.filter((w) => focus.some((f) => w.includes(f))) : [];
   const focusShare = focus.length ? Math.min(0.75, o.focusShare ?? 0) : 0;
   const weakShare = Math.min(0.4, o.weakShare ?? p.weakShare);
@@ -206,57 +215,176 @@ function countAny(w: string, chars: string[]): number {
   return n;
 }
 
-/** Cümle yapısı: nokta/virgül ve (Shift açıksa) cümle başı büyük harf */
-export function decorate(words: string[], o: Pick<GenOptions, 'open' | 'shift' | 'rng'>): string {
+/** Cümle yapısı: nokta/virgül, (Shift açıksa) cümle başı büyük harf, (Enter açıksa) satır sonları */
+export function decorate(words: string[], o: Pick<GenOptions, 'open' | 'shift' | 'rng' | 'enter' | 'focus' | 'extraBoost'>): string {
   const hasDot = o.open.has('.');
   const hasComma = o.open.has(',');
-  if (!hasDot && !hasComma && !o.shift) return words.join(' ');
+  const enter = !!o.enter;
+  if (!hasDot && !hasComma && !o.shift && !enter) return words.join(' ');
   const rng = o.rng;
+  const enterP = Math.min(0.9, (o.focus?.includes(ENTER_KEY) ? 0.8 : 0.45) * (o.extraBoost ?? 1));
   const out: string[] = [];
   let sentenceLen = 0;
   let target = 5 + Math.floor(rng() * 5);
+  // Enter çalışılıyorsa kısa satırlar
+  if (enter && o.focus?.includes(ENTER_KEY)) target = 3 + Math.floor(rng() * 3);
   for (let i = 0; i < words.length; i++) {
     let w = words[i];
     if (sentenceLen === 0 && o.shift) w = trUpper(w[0]) + w.slice(1);
     sentenceLen++;
     const last = i === words.length - 1;
-    if (hasDot && (sentenceLen >= target || last)) {
-      w += '.';
+    let sep = ' ';
+    if ((hasDot || enter) && (sentenceLen >= target || last)) {
+      if (hasDot && !/[.?!:]$/.test(w)) w += '.';
       sentenceLen = 0;
       target = 5 + Math.floor(rng() * 5);
-    } else if (hasComma && sentenceLen >= 3 && rng() < 0.12) {
+      if (enter && o.focus?.includes(ENTER_KEY)) target = 3 + Math.floor(rng() * 3);
+      if (enter && rng() < enterP) sep = NEWLINE;
+    } else if (hasComma && sentenceLen >= 3 && rng() < 0.12 && !/[^\p{L}]$/u.test(w)) {
       w += ',';
     }
     out.push(w);
+    if (!last) out.push(sep);
   }
-  return out.join(' ');
+  return out.join('');
+}
+
+function numberToken(rng: Rng, digits: string[], focus: string[]): string {
+  const len = 1 + Math.floor(rng() * (rng() < 0.3 ? 4 : 3));
+  let t = '';
+  for (let i = 0; i < len; i++) {
+    const pool = focus.length && rng() < 0.6 ? focus : digits;
+    let d = pick(rng, pool);
+    if (i === 0 && d === '0' && len > 1) d = pick(rng, digits.filter((x) => x !== '0').length ? digits.filter((x) => x !== '0') : digits);
+    t += d;
+  }
+  // Üç aynı rakam yan yana olmasın
+  return t.replace(/(.)\1\1/g, (m) => m.slice(0, 2));
+}
+
+/**
+ * Rakam, sembol, Caps Lock ve Ctrl kısayollarını kelime dizisine serpiştir.
+ * Odaktaki (yeni/zayıf) harf dışı tuşlar daha sık gelir.
+ */
+export function addExtras(words: string[], o: GenOptions): string[] {
+  const rng = o.rng;
+  const boost = o.extraBoost ?? 1;
+  const focus = o.focus ?? [];
+  const digits = DIGITS.filter((d) => o.open.has(d));
+  const symbols = SYMBOLS.filter((c) => o.open.has(c));
+  const shortcuts = o.shortcuts ?? [];
+  const fDigits = focus.filter((f) => digits.includes(f));
+  const fSyms = focus.filter((f) => symbols.includes(f));
+  const fShort = focus.filter((f) => shortcuts.includes(f));
+  const pNum = digits.length ? Math.min(0.85, (fDigits.length ? 0.4 : 0.1) * boost) : 0;
+  const pSym = symbols.length ? Math.min(0.85, (fSyms.length ? 0.45 : 0.1) * boost) : 0;
+  const pCaps = o.caps ? Math.min(0.7, (focus.includes(CAPS_KEY) ? 0.35 : 0.06) * boost) : 0;
+  const pCtrl = shortcuts.length ? Math.min(0.6, (focus.includes(CTRL_KEY) || fShort.length ? 0.35 : 0.06) * boost) : 0;
+  // Shift çalışılıyorsa özel isim gibi baş harfi büyük kelimeler
+  const pUp = o.shift && focus.includes(SHIFT_KEY) ? Math.min(0.6, 0.3 * boost) : 0;
+  if (!pNum && !pSym && !pCaps && !pCtrl && !pUp) return words;
+  const num = () => numberToken(rng, digits, fDigits);
+  const has = (c: string) => symbols.includes(c);
+  const suffix = (w: string) => {
+    const lastV = [...w].reverse().find((c) => isVowel(c));
+    return lastV && TR_FRONT_VOWELS.has(lastV) ? 'de' : 'da';
+  };
+  const decorateSym = (w: string, sym: string): string => {
+    switch (sym) {
+      case '?':
+      case '!':
+      case ':':
+      case ';':
+        return w + sym;
+      case "'":
+        return o.open.has('d') ? w + "'" + suffix(w) : w + "'";
+      case '"':
+        return '"' + w + '"';
+      case '(':
+      case ')':
+        return has('(') && has(')') ? '(' + w + ')' : w;
+      case '-':
+        return digits.length && rng() < 0.5 ? `${num()}-${num()}` : w + '-' + pick(rng, words);
+      case '_':
+        return w + '_' + pick(rng, words);
+      case '&':
+        return w + ' & ' + pick(rng, words);
+      case '%':
+        return digits.length ? '%' + num() : w;
+      case '$':
+        return digits.length ? num() + '$' : w;
+      case '^':
+        return digits.length ? `${num()}^${pick(rng, digits)}` : w;
+      default:
+        // + - * / = : küçük ve doğru işlemler
+        return digits.length ? mathToken(sym) : w;
+    }
+  };
+  /** Doğru sonuçlu işlem; sonuçtaki rakamlar açık değilse eşitliksiz yazılır */
+  const mathToken = (sym: string): string => {
+    const ops = ['+', '-', '*', '/'].filter(has);
+    const op = sym !== '=' && ops.includes(sym) ? sym : ops.length ? pick(rng, ops) : null;
+    const small = () => 1 + Math.floor(rng() * 9);
+    let a = small() + (rng() < 0.5 ? 10 * Math.floor(rng() * 9) : 0);
+    let b = small();
+    let r: number;
+    if (op === '+') r = a + b;
+    else if (op === '-') {
+      if (b > a) [a, b] = [b, a];
+      r = a - b;
+    } else if (op === '*') {
+      a = small();
+      r = a * b;
+    } else if (op === '/') {
+      r = small();
+      a = r * b;
+    } else return num() + '=' + num();
+    const ok = (n: number) => [...String(n)].every((c) => digits.includes(c));
+    if (!ok(a) || !ok(b)) return num() + (op ?? '') + num();
+    return has('=') && ok(r) ? `${a}${op}${b}=${r}` : `${a}${op}${b}`;
+  };
+  const out: string[] = [];
+  for (const raw of words) {
+    let w = raw;
+    if (pNum && rng() < pNum) out.push(num());
+    if (pCaps && rng() < pCaps && /^\p{L}+$/u.test(w)) w = trUpper(w);
+    else if (pUp && rng() < pUp && /^\p{L}/u.test(w)) w = trUpper(w[0]) + w.slice(1);
+    if (pSym && rng() < pSym) w = decorateSym(w, fSyms.length && rng() < 0.7 ? pick(rng, fSyms) : pick(rng, symbols));
+    out.push(w);
+    if (pCtrl && rng() < pCtrl) out.push(fShort.length && rng() < 0.7 ? pick(rng, fShort) : pick(rng, shortcuts));
+  }
+  return out;
 }
 
 export function generateText(o: GenOptions): string {
   const words = generateWords(o);
-  return o.punctuation === false ? words.join(' ') : decorate(words, o);
+  if (o.punctuation === false) return words.join(' ');
+  return decorate(addExtras(words, o), o);
 }
 
 /** Yeni tuş tanışma metni: önce hece ısınması, sonra bol tekrarlı gerçek kelimeler */
-export function introText(newKey: string, open: Set<string>, rng: Rng): string {
+export function introText(newKey: string, open: Set<string>, rng: Rng, extra: Partial<GenOptions> = {}): string {
   const { vowels, consonants } = lettersOf(open);
-  const syll: string[] = [];
-  if (isLetter(newKey)) {
-    const partners = isVowel(newKey) ? consonants : vowels;
-    const ps = partners.length ? partners : [...open].filter(isLetter);
-    for (let i = 0; i < 4; i++) {
-      const p = pick(rng, ps);
-      const s = isVowel(newKey) ? (i % 2 ? newKey + p : p + newKey) : i % 2 ? p + newKey : newKey + p;
-      if (newKey === 'ğ' && s.startsWith('ğ')) syll.push(p + newKey + p);
-      else syll.push(s);
+  if (!isLetter(newKey)) {
+    // Rakam, sembol ve özel tuşlar: kelimelerin arasına yoğun şekilde serpiştir
+    const base: GenOptions = { open, level: 0.1, count: 12, rng, weakShare: 0, ...extra, focus: [newKey], extraBoost: 2.2 };
+    if (newKey === '.' || newKey === ',') {
+      const syll: string[] = [];
+      for (let i = 0; i < 4; i++) syll.push(pseudoWord(rng, open, 2, 4) + newKey);
+      return [...syll, ...generateWords({ ...base, extraBoost: 1 })].join(' ');
     }
-  } else {
-    // Noktalama: kelime sonuna
-    for (let i = 0; i < 4; i++) syll.push(pseudoWord(rng, open, 2, 4) + newKey);
+    return decorate(addExtras(generateWords(base), base), base);
   }
-  const words = isLetter(newKey)
-    ? generateWords({ open, level: 0.15, count: 10, rng, focus: [newKey], focusShare: 0.7, weakShare: 0 })
-    : [];
+  const syll: string[] = [];
+  const partners = isVowel(newKey) ? consonants : vowels;
+  const ps = partners.length ? partners : [...open].filter(isLetter);
+  for (let i = 0; i < 4; i++) {
+    const p = pick(rng, ps);
+    const s = isVowel(newKey) ? (i % 2 ? newKey + p : p + newKey) : i % 2 ? p + newKey : newKey + p;
+    if (newKey === 'ğ' && s.startsWith('ğ')) syll.push(p + newKey + p);
+    else syll.push(s);
+  }
+  const words = generateWords({ open, level: 0.15, count: 10, rng, focus: [newKey], focusShare: 0.7, weakShare: 0 });
   return [...syll, ...words].join(' ');
 }
 

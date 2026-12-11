@@ -28,6 +28,7 @@ export function zenRound(env: RoundEnv): Round {
     remainingMs: () => null,
     destroy() {
       if (waveTimer) clearTimeout(waveTimer);
+      r.destroy?.();
     },
   };
 }

@@ -8,6 +8,8 @@ import type { KeyResult } from '../engine/typingCore';
 import type { KeyboardView } from '../ui/keyboard';
 import type { HandsView } from '../ui/hands';
 import { hintLevel, keyMastery } from './hints';
+import { isLetter, trLower } from '../layout/turkish';
+import { ctrlSideFor, isShortcutChar, NEWLINE, shortcutByChar } from '../layout/special';
 
 const HESITATE_MS = 2000;
 
@@ -16,6 +18,11 @@ export class Feedback {
   private level = 0;
   combo = 0;
   bestCombo = 0;
+  /** Büyük harf dizilerinde Caps Lock öner (Caps Lock açıksa) */
+  capsHint = false;
+  /** İpucu seviyesinin hesaplandığı tuşlar (bölümde bölümün tuşları) */
+  hintKeys: readonly string[] | undefined;
+  private lastNext: [string | null, string | undefined] = [null, undefined];
 
   constructor(
     private app: App,
@@ -28,23 +35,42 @@ export class Feedback {
 
   /** override: tanışma turunda tam ipucu (0) */
   refreshHint(override?: number): void {
-    this.level = override ?? hintLevel(this.app);
+    this.level = override ?? hintLevel(this.app, this.hintKeys);
     this.kb.setHint(this.level);
     this.wrap.classList.toggle('hide-hands', this.level >= 2);
   }
 
   /** Sıradaki karakteri göster */
-  next(ch: string | null): void {
-    this.kb.setNext(ch);
-    if (ch) {
+  next(ch: string | null, after?: string): void {
+    this.lastNext = [ch, after];
+    const capsOn = this.app.capsOn;
+    let caps = false;
+    if (ch && isLetter(ch)) {
+      const up = ch !== trLower(ch);
+      // Caps açık ama küçük harf gerekiyor → kapat; büyük harf dizisi başlıyor → Caps Lock öner
+      if (capsOn && !up) caps = true;
+      else if (!capsOn && up && this.capsHint && !!after && isLetter(after) && after !== trLower(after)) caps = true;
+    }
+    this.kb.setNext(ch, { caps, capsOn });
+    if (ch === NEWLINE) this.hands.highlight('RP');
+    else if (ch && caps) this.hands.highlight('LP');
+    else if (ch && isShortcutChar(ch)) {
+      const letter = shortcutByChar(ch)!.letter;
+      this.hands.highlight(fingerForChar(letter), ctrlSideFor(ch) === 'ControlLeft' ? 'LP' : 'RP');
+    } else if (ch) {
       const f = fingerForChar(ch);
-      const needShift = KEY_BY_CHAR.get(ch)?.shift;
+      const needShift = KEY_BY_CHAR.get(ch)?.shift && !(capsOn && isLetter(ch));
       const shiftFinger = needShift ? (shiftSideFor(ch) === 'ShiftLeft' ? 'LP' : 'RP') : null;
       this.hands.highlight(f, shiftFinger);
       // Seviye 2'de yeni/zayıf tuşun harfi yine de görünür
       this.kb.el.classList.toggle('force-next', keyMastery(this.app, ch) < 0.6);
     } else this.hands.highlight(null);
     this.armHesitation();
+  }
+
+  /** Caps Lock durumu değişince ipucunu yenile */
+  refreshNext(): void {
+    this.next(...this.lastNext);
   }
 
   private armHesitation(): void {

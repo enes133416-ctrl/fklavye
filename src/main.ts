@@ -9,6 +9,7 @@ import { roadmapScreen } from './ui/screens/roadmap';
 import { settingsScreen } from './ui/screens/settings';
 import { guideScreen } from './ui/screens/guide';
 import { badgesScreen } from './ui/screens/badges';
+import { lessonsScreen } from './ui/screens/lessons';
 import { playScreen } from './games/play';
 import './games/modes';
 
@@ -23,6 +24,7 @@ const screens: Record<string, ScreenFactory> = {
   settings: settingsScreen,
   guide: guideScreen,
   badges: badgesScreen,
+  lessons: lessonsScreen,
 };
 
 const app = new App(document.getElementById('app')!, screens);

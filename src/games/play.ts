@@ -4,7 +4,7 @@
  */
 import type { App, Screen } from '../app';
 import { resolveChar, shouldPreventDefault, type RawKey } from '../layout/input';
-import { charSet, shiftOpen } from '../engine/progression';
+import { charSet, extrasOpen, shiftOpen } from '../engine/progression';
 import { ERGO_TIPS } from '../data/phrases-tr';
 import { KeyboardView } from '../ui/keyboard';
 import { HandsView } from '../ui/hands';
@@ -12,7 +12,10 @@ import { Hud } from '../ui/hud';
 import { h, fmtPct, fmtNum, fmtTime, keyLabel } from '../ui/dom';
 import { Feedback } from './feedback';
 import { createRound } from './registry';
-import { FreeController, SessionController, type Controller } from './session';
+import { FreeController, LessonController, SessionController, type Controller } from './session';
+import { roundKeys } from './practice';
+import { lessonById } from './lessons';
+import { shortcutFrom, NEWLINE } from '../layout/special';
 import { markIntroduced, processOutcome } from './outcome';
 import { levelFromXp } from '../stats/rewards';
 import type { GameId } from '../stats/profile';
@@ -22,7 +25,8 @@ type Overlay = { el: HTMLElement; onKey: (raw: RawKey) => boolean; destroy?: () 
 
 export function playScreen(app: App, params?: Record<string, unknown>): Screen {
   const mode = (params?.mode as GameId | 'session') ?? 'session';
-  const ctrl: Controller = mode === 'session' ? new SessionController(app) : new FreeController(app, mode);
+  const lessonId = params?.lessonId as string | undefined;
+  const ctrl: Controller = lessonById(lessonId) ? new LessonController(app, lessonId!) : mode === 'session' ? new SessionController(app) : new FreeController(app, mode);
   const d = app.data;
 
   const title = h('div', { class: 'play-title' });
@@ -52,9 +56,17 @@ export function playScreen(app: App, params?: Record<string, unknown>): Screen {
   let tipIdx = Math.floor(Math.random() * ERGO_TIPS.length);
 
   const offMode = app.onModeChange(() => (modeChip.textContent = app.inputModeLabel()));
+  const offCaps = app.onCapsChange(() => fb.refreshNext());
+
+  /** Turda açık olan Enter/Caps/Ctrl */
+  let extras = extrasOpen(d.progress.open);
 
   function refreshKeyboard(full = false): void {
-    kb.setOpen(charSet(d.progress.open), shiftOpen(d.progress.open));
+    const keys = roundKeys(app, spec);
+    extras = extrasOpen(keys);
+    fb.capsHint = extras.caps;
+    fb.hintKeys = spec?.lessonId ? keys : undefined;
+    kb.setOpen(charSet(keys), shiftOpen(keys), extras);
     fb.refreshHint(full ? 0 : undefined);
   }
 
@@ -338,9 +350,23 @@ export function playScreen(app: App, params?: Record<string, unknown>): Screen {
         round.onBackspace?.();
         return true;
       }
-      if (raw.code === 'Tab' || raw.code === 'Enter') return raw.code === 'Tab';
+      if (raw.code === 'Tab') return true;
+      const t = e.timeStamp || performance.now();
+      if (raw.code === 'Enter' || raw.code === 'NumpadEnter') {
+        if (!extras.enter || !round.acceptsSpecial) return false;
+        round.onChar(NEWLINE, raw, t);
+        return true;
+      }
+      if (raw.ctrlKey && !raw.altKey && !raw.metaKey) {
+        // Ctrl kısayolu (yalnız Ctrl açıkken; tarayıcının kendi kısayolu engellenir)
+        if (!extras.ctrl || !round.acceptsSpecial || raw.shiftKey) return false;
+        const sc = shortcutFrom(raw.code, raw.key, app.inputMode);
+        if (!sc) return false;
+        round.onChar(sc, raw, t);
+        return true;
+      }
       const ch = resolveChar(raw, app.inputMode);
-      if (ch !== null || raw.code === 'Space') round.onChar(ch, raw, e.timeStamp || performance.now());
+      if (ch !== null || raw.code === 'Space') round.onChar(ch, raw, t);
       return shouldPreventDefault(raw);
     },
     destroy() {
@@ -351,6 +377,7 @@ export function playScreen(app: App, params?: Record<string, unknown>): Screen {
       round?.destroy?.();
       fb.destroy();
       offMode();
+      offCaps();
       app.store.saveNow();
     },
   };

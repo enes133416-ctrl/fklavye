@@ -61,6 +61,7 @@ tests/      Vitest testleri
 - **Sanal F** (varsayılan): tuşun fiziksel yeri (`event.code`) F karşılığına çevrilir. Windows'ta Q açık olsa bile parmakların doğru F hareketini öğrenir.
 - **Gerçek F**: Windows'ta "Türkçe F" açıkken üretilen karakter (`event.key`) kullanılır.
 - **Otomatik**: Son 8 bilgilendirici tuş basışından Windows düzeni (F / Q / US) tahmin edilir; F algılanırsa Gerçek F'ye, değilse Sanal F'ye geçilir. Üst çubukta mod göstergesi vardır.
+- Ayarlarda elle **Gerçek F** seçilse bile, Windows'ta F düzeni algılanmadıkça Sanal F kullanılır (aynı fiziksel tuşlar zaten doğru harfe çevrilir). Böylece Windows'ta düzen Q'ya dönerse tuşlar "kabul edilmiyor" durumuna düşmez; bir kez uyarı gösterilir.
 - Türkçe büyük/küçük harf `tr-TR` ile yapılır (i→İ, ı→I). Ctrl/Alt kombinasyonlarına dokunulmaz; Backspace, Tab, `'`, `/` gibi tarayıcı kısayolları oyun sırasında engellenir.
 - İlk açılışta kalibrasyon ekranı ISO/ANSI klavyeyi belirler (ANSI'de `<` tuşu yoktur, uyarı gösterilir).
 
@@ -78,6 +79,15 @@ Başlangıçta ana sıradan 4 harf açıktır: **A K E M**. Sonraki sıra Türk�
 | Nadir harfler | ö p f ğ |
 | Noktalama ve büyük harf | j . , ⇧ |
 | Yabancı harfler | q w x |
+| Rakamlar 1–5 | 1 2 3 4 5 |
+| Rakamlar 6–0 | 6 7 8 9 0 |
+| Enter ve Caps Lock | ↵ ⇪ |
+| Soru, ünlem, kesme | ? ! ' - |
+| Tırnak, parantez, iki nokta | " ( ) : ; |
+| Matematik ve semboller | + = / * % & _ $ ^ |
+| Ctrl kısayolları | Ctrl+C, V, X, A, Y, S, F, B, İ, U, P (Gerçek F'de Z de) |
+
+Harfler bitince metne kademeli olarak sayılar, satır sonları (Enter), tamamı büyük kelimeler (Caps Lock), noktalama/semboller, doğru sonuçlu küçük işlemler (`12+4=16`) ve `Ctrl+C` gibi kısayol işaretleri karışır. Kısayol işaretinde Ctrl'yi basılı tutup harfe basılır; tarayıcının kendi kısayolu (ör. Ctrl+S kaydet) oyun sırasında engellenir. Tarayıcının hiçbir sayfaya engelletmediği Ctrl+W/T/N'ye denk gelen harfler (F'de G, O, Z; Gerçek F'de W, T, N) bilerek kullanılmaz; Ctrl+Z, Sanal F'de Q'daki Ctrl+N'ye denk geldiği için yalnız Gerçek F'de çalışılır.
 
 Yeni tuş açılması için açık tuşlarda ortalama **≥%92 doğruluk**, **hedef hızın ≥%70'i** (varsayılan hedef 25 DBK), her tuşta en az 15 örnek ve hiçbir tuşun %82'nin altında olmaması gerekir. Yeni tuş 20–30 saniyelik bir **tanışma turu** ile tanıtılır (tuş + parmak vurgulu, tam ipucu). Yol haritasından tuşlar elle de açılabilir; otomatik açılma Ayarlar'dan kapatılabilir.
 
@@ -117,6 +127,16 @@ Ortalama ustalık arttıkça ekran klavyesi kademeli olarak sadeleşir: önce pa
 ### Ölçütler
 Başlangıçta **doğruluk** ve **ritim düzenliliği** büyük, hız (DBK — dakikada brüt kelime, 5 karakter = 1 kelime) küçük gösterilir. "Hatada dur" (varsayılan) modunda yanlış tuşta ilerlenmez; "Akıcı" modda hatalar kırmızı altı çizili kalır.
 
+## Bölümler (serbest dersler)
+
+Ana sayfadaki **📚 Bölümler** (kısayol `9`) ilerlemeden bağımsız, istediğin yerden başlayabileceğin derslerdir. Kilitli tuşlar da burada çalışılabilir; sonuçlar istatistiklere eklenir. Her tur 2 dakikadır, `Esc` ile bitirilir.
+
+- **Satırlar**: orta sıra, üst sıra, alt sıra (ayrı ayrı), orta+üst, orta+alt, tüm harfler
+- **Eller**: sol el, sağ el (F'de tüm sesliler sol elde olduğundan sağ el bölümü A, E, İ ile birlikte çalışır)
+- **Harf dışı tuşlar**: rakamlar, büyük harf (Shift), Caps Lock, Enter, noktalama, sayılar ve işlemler, Ctrl kısayolları, hepsi bir arada
+
+Tek satırın harfleriyle yeterince gerçek kelime yoksa (ör. üst sırada yalnız I ve O sesli) telaffuz edilebilir sözde kelimeler kullanılır.
+
 ## Oyun modları
 
 | Mod | Açıklama |
@@ -139,7 +159,7 @@ XP (doğru vuruş + tur bonusu), seviye (seviye *l* için toplam 50·l·(l−1) 
 ## Klavye kontrolü
 - **Enter**: başlat / devam
 - **Esc**: duraklat / geri
-- **1–8**: ana sayfada mod seçimi
+- **1–8**: ana sayfada mod seçimi, **9**: Bölümler
 - **Ok tuşları + Enter**: menülerde gezinme
 
 ## Tasarım varsayımları (belirsiz noktalarda seçilen varsayılanlar)
