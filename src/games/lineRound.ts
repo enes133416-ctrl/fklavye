@@ -86,7 +86,7 @@ export function lineRound(env: RoundEnv, text: string, hooks: LineHooks = {}, he
     const c = new TypingCore(t, app.data.settings.errorMode, app.data.stats);
     cores.push(c);
     line.setText(t);
-    fb.next(c.current);
+    fb.next(c.current, t[1]);
     hooks.onLine?.(c, line);
     return c;
   };
@@ -127,7 +127,7 @@ export function lineRound(env: RoundEnv, text: string, hooks: LineHooks = {}, he
       fb.key(res, raw.code, now);
       if (res.wordDone && app.data.settings.sound) fb.wordBurst(line.spanAt(res.index));
       hooks.onKey?.(res, core, line, now);
-      fb.next(core.current || null);
+      fb.next(core.current || null, core.text[core.pos + 1]);
       updateHud(now);
       if (hooks.shouldEnd?.(now)) return end(now);
       if (core.done) {
@@ -139,7 +139,7 @@ export function lineRound(env: RoundEnv, text: string, hooks: LineHooks = {}, he
     onBackspace() {
       if (core.backspace()) {
         line.update(core.pos, core.errorAt, core.wrongTyped);
-        fb.next(core.current);
+        fb.next(core.current, core.text[core.pos + 1]);
       }
     },
     frame(now) {
@@ -159,10 +159,14 @@ export function lineRound(env: RoundEnv, text: string, hooks: LineHooks = {}, he
     resume(now) {
       if (startAt && pausedAt) startAt += now - pausedAt;
       pausedAt = 0;
-      fb.next(core.current);
+      fb.next(core.current, core.text[core.pos + 1]);
     },
     abort(now) {
       end(now, true);
+    },
+    acceptsSpecial: true,
+    destroy() {
+      line.destroy();
     },
   };
   return round;

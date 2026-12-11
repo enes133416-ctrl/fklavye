@@ -3,7 +3,9 @@
  * Kapanış her zaman kolay ve başarılı bir turla biter.
  */
 import type { App } from '../app';
-import { charSet, nextLockedKey, SHIFT_KEY, UNITS } from '../engine/progression';
+import { charSet, nextLockedKey, UNITS } from '../engine/progression';
+import { NO_STATS } from '../layout/special';
+import { LESSON_ROUND_MS, lessonById } from './lessons';
 import { generateText } from '../engine/textgen';
 import { storyLines } from '../engine/textgen';
 import { isVowel } from '../layout/turkish';
@@ -40,7 +42,7 @@ export const GAME_DEFAULT_MS: Partial<Record<GameId, number>> = {
 
 function snapshotMastery(app: App): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const k of app.data.progress.open) if (k !== SHIFT_KEY) out[k] = keyMastery(app, k);
+  for (const k of app.data.progress.open) if (!NO_STATS.has(k)) out[k] = keyMastery(app, k);
   return out;
 }
 
@@ -224,5 +226,41 @@ export class FreeController implements Controller {
       if (intro) return { mode: 'intro', phase: 'free', title: 'Tanışma', subtitle: 'Yeni tuşla tanış', introKey: intro };
     }
     return gameSpec(this.app, this.mode, 'free', null);
+  }
+}
+
+/** Bölüm: kullanıcının seçtiği dersi 2 dakikalık turlarla, Esc'ye kadar sürdürür */
+export class LessonController implements Controller {
+  readonly kind = 'free' as const;
+  phases: PhaseInfo[] = [];
+  phaseIndex = 0;
+  outcomes: RoundOutcome[] = [];
+  startMastery: Record<string, number>;
+  startedAt = Date.now();
+  private n = 0;
+
+  constructor(
+    app: App,
+    private lessonId: string,
+  ) {
+    this.startMastery = snapshotMastery(app);
+  }
+
+  record(o: RoundOutcome): void {
+    this.outcomes.push(o);
+  }
+
+  next(): RoundSpec {
+    const l = lessonById(this.lessonId)!;
+    this.n++;
+    return {
+      mode: 'practice',
+      phase: 'free',
+      title: `Bölüm: ${l.name}`,
+      subtitle: `${this.n}. tur · ${l.show}`,
+      lessonId: l.id,
+      timeLimitMs: LESSON_ROUND_MS,
+      words: 16,
+    };
   }
 }

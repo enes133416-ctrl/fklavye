@@ -4,6 +4,7 @@
  * - "fluent": hata işaretlenir, devam edilir (Backspace ile geri alınabilir)
  */
 import { isQGhost } from '../layout/fLayout';
+import { isSeparator } from '../layout/special';
 import { recordKeystroke, MAX_RT, median, type StatsData } from './stats';
 
 export type ErrorMode = 'stop' | 'fluent';
@@ -92,7 +93,7 @@ export class TypingCore {
       }
       this.tally(target.toLocaleLowerCase('tr-TR'), correct);
       const p1 = this.text[idx - 1];
-      if (p1 && p1 !== ' ' && target !== ' ') this.tally((p1 + target).toLocaleLowerCase('tr-TR'), correct);
+      if (p1 && !isSeparator(p1) && !isSeparator(target)) this.tally((p1 + target).toLocaleLowerCase('tr-TR'), correct);
       if (this.stats) {
         recordKeystroke(this.stats, {
           target,
@@ -118,7 +119,7 @@ export class TypingCore {
     let wordDone = false;
     if (advanced) {
       const next = this.text[this.pos];
-      wordDone = target !== ' ' && (next === ' ' || next === undefined);
+      wordDone = !isSeparator(target) && (isSeparator(next) || next === undefined);
       if (wordDone) this.words++;
     }
     return {

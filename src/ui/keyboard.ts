@@ -4,6 +4,21 @@
  */
 import { KEY_BY_CHAR, KEY_BY_CODE, KEYBOARD_ROWS, shiftSideFor, type Finger } from '../layout/fLayout';
 import { h, keyLabel } from './dom';
+import { isLetter } from '../layout/turkish';
+import { ctrlSideFor, NEWLINE, shortcutByChar } from '../layout/special';
+
+export interface KbExtras {
+  enter: boolean;
+  caps: boolean;
+  ctrl: boolean;
+}
+
+export interface NextOpts {
+  /** Caps Lock'a basılmalı (aç/kapat) */
+  caps?: boolean;
+  /** Caps Lock açık: büyük harf için Shift gerekmez */
+  capsOn?: boolean;
+}
 
 interface Special {
   code: string;
@@ -33,7 +48,14 @@ export class KeyboardView {
       rowsSpec.push([{ code: 'CapsLock', label: 'Caps', w: 1.75 }, ...home.filter((c) => c !== 'Backslash'), { code: 'Enter', label: '⏎', w: 2.25 }]);
       rowsSpec.push([{ code: 'ShiftLeft', label: '⇧', w: 2.25, finger: 'LP' }, ...bottom.filter((c) => c !== 'IntlBackslash'), { code: 'ShiftRight', label: '⇧', w: 2.75, finger: 'RP' }]);
     }
-    rowsSpec.push([{ code: 'Space', label: '', w: 6.25, finger: 'TH' }]);
+    rowsSpec.push([
+      { code: 'ControlLeft', label: 'Ctrl', w: 1.5, finger: 'LP' },
+      { code: 'MetaLeft', label: '⊞', w: 1.25 },
+      { code: 'AltLeft', label: 'Alt', w: 1.25 },
+      { code: 'Space', label: '', w: 6.25, finger: 'TH' },
+      { code: 'AltRight', label: 'AltGr', w: 1.25 },
+      { code: 'ControlRight', label: 'Ctrl', w: 1.5, finger: 'RP' },
+    ]);
 
     rowsSpec.forEach((row, ri) => {
       const r = h('div', { class: 'kb-row' + (ri === rowsSpec.length - 1 ? ' kb-space' : '') });
@@ -63,28 +85,51 @@ export class KeyboardView {
   }
 
   /** Kilitli tuşları soluklaştır */
-  setOpen(open: Set<string>, shiftOpen: boolean): void {
+  setOpen(open: Set<string>, shiftOpen: boolean, extras: KbExtras = { enter: false, caps: false, ctrl: false }): void {
     for (const [code, el] of this.keys) {
       const def = KEY_BY_CODE.get(code);
       if (!def) {
         if (code.startsWith('Shift')) el.classList.toggle('locked', !shiftOpen);
+        else if (code === 'Enter' || code === 'EnterLow') el.classList.toggle('locked', !extras.enter);
+        else if (code === 'CapsLock') el.classList.toggle('locked', !extras.caps);
+        else if (code.startsWith('Control')) el.classList.toggle('locked', !extras.ctrl);
         continue;
       }
       if (def.base === ' ') continue;
-      el.classList.toggle('locked', !open.has(def.base));
+      el.classList.toggle('locked', !open.has(def.base) && !(shiftOpen && open.has(def.shift)));
     }
   }
 
   /** Sıradaki karakteri vurgula (gerekirse karşı Shift ile) */
-  setNext(ch: string | null): void {
+  setNext(ch: string | null, opts: NextOpts = {}): void {
     for (const el of this.lit) el.classList.remove('next');
     this.lit = [];
     if (!ch) return;
+    const add = (code: string) => {
+      const e = this.keys.get(code);
+      if (e) this.lit.push(e);
+    };
+    if (ch === NEWLINE) {
+      add('Enter');
+      add('EnterLow');
+      for (const e of this.lit) e.classList.add('next');
+      return;
+    }
+    const sc = shortcutByChar(ch);
+    if (sc) {
+      add(ctrlSideFor(ch));
+      ch = sc.letter;
+    }
     const entry = KEY_BY_CHAR.get(ch);
     if (!entry) return;
+    if (opts.caps) {
+      add('CapsLock');
+      for (const e of this.lit) e.classList.add('next');
+      return;
+    }
     const el = this.keys.get(entry.key.code);
     if (el) this.lit.push(el);
-    if (entry.shift) {
+    if (entry.shift && !(opts.capsOn && isLetter(ch))) {
       const side = shiftSideFor(ch);
       const s = side && this.keys.get(side);
       if (s) this.lit.push(s);

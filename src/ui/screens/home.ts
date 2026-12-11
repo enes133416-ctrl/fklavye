@@ -48,6 +48,14 @@ export function homeScreen(app: App): Screen {
     h('button', { class: 'btn primary big', 'data-nav': '', 'data-autofocus': '', onclick: () => start('session') }, '▶ Seansı Başlat', h('kbd', null, 'Enter')),
   );
 
+  const lessonsBtn = h(
+    'button',
+    { class: 'card lessons-entry', 'data-nav': '', onclick: () => app.go('lessons') },
+    h('span', { class: 'hot' }, h('kbd', null, '9')),
+    h('div', { class: 'ico' }, '📚'),
+    h('div', null, h('div', { class: 'ttl' }, 'Bölümler'), h('div', { class: 'desc' }, 'Orta, üst, alt sıra ayrı ayrı; sol/sağ el; rakamlar, Shift, Caps Lock, Enter, noktalama, Ctrl kısayolları. Nereden başlayacağını sen seç.')),
+  );
+
   const modes = h(
     'div',
     { class: 'modes' },
@@ -124,14 +132,18 @@ export function homeScreen(app: App): Screen {
     'div',
     { class: 'page' },
     h('div', { class: 'topbar' }, h('div', { class: 'brand' }, h('b', null, 'F'), ' klavye'), h('span', { class: 'muted' }, 'on parmak, yorulmadan'), h('div', { class: 'grow' }), modeChip),
-    h('div', { class: 'home' }, h('div', null, hero, modes, nav), h('div', { class: 'side' }, progressPanel, keyPanel, questPanel)),
-    h('p', { class: 'faint', style: 'margin-top:18px;font-size:13px' }, 'Klavye ile gez: ok tuşları, Enter seç, 1–8 mod kısayolları.'),
+    h('div', { class: 'home' }, h('div', null, hero, lessonsBtn, modes, nav), h('div', { class: 'side' }, progressPanel, keyPanel, questPanel)),
+    h('p', { class: 'faint', style: 'margin-top:18px;font-size:13px' }, 'Klavye ile gez: ok tuşları, Enter seç, 1–8 mod kısayolları, 9 Bölümler.'),
   );
 
   return {
     el,
     menu: true,
     onKey(raw) {
+      if (raw.code === 'Digit9' && !raw.ctrlKey && !raw.altKey) {
+        app.go('lessons');
+        return true;
+      }
       const m = /^Digit([1-8])$/.exec(raw.code);
       if (m && !raw.ctrlKey && !raw.altKey) {
         const mode = MODES[Number(m[1]) - 1];

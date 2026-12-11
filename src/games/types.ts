@@ -26,6 +26,8 @@ export interface RoundSpec {
   /** Bu tur kolay ve başarılı bitmeli (kapanış) */
   easy?: boolean;
   unitId?: number;
+  /** Bölüm (serbest seçilen ders) kimliği */
+  lessonId?: string;
 }
 
 export type RoundExtra = Record<string, number | string | boolean>;
@@ -65,4 +67,6 @@ export interface Round {
   destroy?(): void;
   /** Esc ile erken bitirme: o ana kadarki sonucu döndür */
   abort?(now: number): void;
+  /** Enter ve Ctrl kısayollarını karakter olarak alır (satır tabanlı turlar) */
+  acceptsSpecial?: boolean;
 }

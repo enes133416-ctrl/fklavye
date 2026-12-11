@@ -1,7 +1,8 @@
 /** Yol haritası: tüm tuşların kilit durumu ve ustalığı tek bakışta ("yetenek ağacı") */
 import type { App, Screen } from '../../app';
 import { h, svg, keyLabel, fmtPct } from '../dom';
-import { UNITS, nextLockedKey, checkUnlock, SHIFT_KEY } from '../../engine/progression';
+import { UNITS, nextLockedKey, checkUnlock } from '../../engine/progression';
+import { PSEUDO_NAMES } from '../../layout/special';
 import { keyMastery, targetMs } from '../../games/hints';
 import { unlockKey } from '../../games/outcome';
 import { FINGER_NAMES, KEY_BY_CHAR } from '../../layout/fLayout';
@@ -45,17 +46,17 @@ export function roadmapScreen(app: App): Screen {
             const open = p.open.includes(k);
             const m = open ? keyMastery(app, k) : 0;
             const isNext = k === next;
-            const finger = k === SHIFT_KEY ? 'karşı el serçe' : FINGER_NAMES[KEY_BY_CHAR.get(k)?.key.finger ?? 'TH'];
+            const finger = FINGER_NAMES[KEY_BY_CHAR.get(k)?.key.finger ?? 'TH'];
             return h(
               isNext ? 'button' : 'div',
               {
                 class: 'node' + (open ? '' : ' locked') + (isNext ? ' nextup' : ''),
-                title: k === SHIFT_KEY ? 'Büyük harf (Shift)' : `${keyLabel(k)} — ${finger} parmak${open ? ` · ustalık ${fmtPct(m)}` : ''}`,
+                title: PSEUDO_NAMES[k] ? PSEUDO_NAMES[k] + (open ? ` · ustalık ${fmtPct(m)}` : '') : `${keyLabel(k)} — ${finger} parmak${open ? ` · ustalık ${fmtPct(m)}` : ''}`,
                 'data-nav': isNext ? '' : undefined,
                 onclick: isNext ? manual : undefined,
               },
               open ? ring(m) : null,
-              k === SHIFT_KEY ? '⇧' : keyLabel(k),
+              keyLabel(k),
               h('span', { class: 'm' }, open ? fmtPct(m) : isNext ? 'sıradaki' : '🔒'),
             );
           }),

@@ -22,6 +22,11 @@ export type ScreenFactory = (app: App, params?: Record<string, unknown>) => Scre
 export class App {
   readonly store: Store;
   readonly detector = new LayoutDetector();
+  /** Caps Lock açık mı (son klavye olayından) */
+  capsOn = false;
+  private capsListeners = new Set<() => void>();
+  /** "Gerçek F" seçili ama Windows Q/US algılandığında bir kez uyar */
+  private warnedRealFallback = false;
   readonly sound = new Sound();
   readonly particles = new Particles();
   readonly fatigue = new FatigueMonitor();
@@ -41,6 +46,18 @@ export class App {
     root.append(this.main, this.toasts, this.particles.canvas);
     this.applySettings();
     window.addEventListener('keydown', (e) => this.onKeyDown(e), { capture: true });
+    window.addEventListener(
+      'keyup',
+      (e) => {
+        if (typeof e.getModifierState !== 'function') return;
+        const on = e.getModifierState('CapsLock');
+        if (on !== this.capsOn || e.code === 'CapsLock') {
+          this.capsOn = on;
+          this.capsListeners.forEach((f) => f());
+        }
+      },
+      { capture: true },
+    );
   }
 
   get data(): SaveData {
@@ -55,12 +72,27 @@ export class App {
   get inputMode(): InputMode {
     const m = this.data.settings.inputMode;
     if (m === 'auto') return this.osLayout === 'F' ? 'real' : 'virtual';
+    // Gerçek F yalnız Windows'ta F doğrulanınca kullanılır. Q/US açıkken (veya henüz
+    // algılanmadan) Sanal F aynı fiziksel tuşları zaten doğru harfe çevirir.
+    if (m === 'real' && this.osLayout !== 'F') return 'virtual';
     return m;
+  }
+
+  /** Gerçek F seçili olduğu halde Windows düzeni F değil */
+  get realFallback(): boolean {
+    const os = this.osLayout;
+    return this.data.settings.inputMode === 'real' && (os === 'Q' || os === 'US');
+  }
+
+  onCapsChange(fn: () => void): () => void {
+    this.capsListeners.add(fn);
+    return () => this.capsListeners.delete(fn);
   }
 
   inputModeLabel(): string {
     const os = this.osLayout;
     const osTxt = os === 'F' ? 'Windows: F' : os === 'Q' ? 'Windows: Q' : os === 'US' ? 'Windows: US' : 'Windows düzeni: algılanıyor…';
+    if (this.realFallback) return `Sanal F (Gerçek F seçili ama ${osTxt})`;
     return `${this.inputMode === 'real' ? 'Gerçek F' : 'Sanal F'} · ${osTxt}`;
   }
 
@@ -104,11 +136,19 @@ export class App {
 
   private onKeyDown(e: KeyboardEvent): void {
     const raw = rawFromEvent(e);
-    if (this.detector.observe(raw.code, raw.key)) {
+    if (raw.code !== 'CapsLock' && raw.capsLock !== this.capsOn) {
+      this.capsOn = raw.capsLock;
+      this.capsListeners.forEach((f) => f());
+    }
+    if (!raw.ctrlKey && !raw.altKey && !raw.metaKey && this.detector.observe(raw.code, raw.key)) {
       const os = this.detector.layout;
       if (os !== this.lastOs) {
         this.lastOs = os;
         this.modeListeners.forEach((f) => f());
+        if (this.realFallback && !this.warnedRealFallback) {
+          this.warnedRealFallback = true;
+          this.toast(`Ayarlarda “Gerçek F” seçili ama Windows’ta ${os === 'US' ? 'US' : 'Türkçe Q'} düzeni açık. Tuşların doğru çalışması için Sanal F’ye geçtim. Kalıcı çözüm: Ayarlar → Giriş modu → Otomatik.`, 'info', 9000);
+        }
       }
     }
     const scr = this.current;

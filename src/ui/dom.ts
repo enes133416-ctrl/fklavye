@@ -57,5 +57,6 @@ export function fmtTime(ms: number): string {
 /** Ekran klavyesinde gösterim etiketi */
 export function keyLabel(ch: string): string {
   if (ch === ' ') return '␣';
+  if (ch === '⌃') return 'Ctrl';
   return ch.toLocaleUpperCase('tr-TR');
 }

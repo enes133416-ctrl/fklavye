@@ -278,12 +278,15 @@ kbd {
   left: 36%;
   top: 50%;
   white-space: pre;
-  transform: translate(calc(var(--pos, 0) * -1ch), -50%);
+  transform: translate(calc(var(--x, 0px) * -1), -50%);
   transition: transform 0.09s ease-out;
   will-change: transform;
 }
 .textline .ch { position: relative; color: var(--text); }
 .textline .ch.done { color: var(--faint); }
+.textline .ch.nl { color: var(--accent); font-size: 0.8em; padding: 0 0.15em; }
+.textline .ch.tok { font-size: 0.5em; vertical-align: 0.3em; margin: 0 0.25em; padding: 0.15em 0.45em; border: 2px solid var(--line); border-radius: 0.4em; background: var(--panel2); font-weight: 650; }
+.textline .ch.tok.done { opacity: 0.55; }
 .textline .ch.err { text-decoration: underline 3px var(--bad); text-underline-offset: 8px; }
 .textline .ch.done.err { color: color-mix(in srgb, var(--bad) 55%, var(--faint)); }
 .textline .ch.wrong { color: var(--bad); }
@@ -586,3 +589,24 @@ details.tableview table { margin-top: 6px; }
 
 .kb.heat-map .key:not(.heat):not(.special) { background: var(--key-bg); border-color: var(--line); color: var(--faint); }
 .kb.heat-map .key.homing::after { display: none; }
+
+/* Bölümler */
+.lessons-entry { display: flex; align-items: center; gap: 16px; width: 100%; margin-top: 16px; position: relative; border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.lessons-entry .ico { font-size: 32px; }
+.lessons-layout { display: grid; grid-template-columns: 1fr 520px; gap: 24px; align-items: start; }
+.lessons-layout .side { position: sticky; top: 16px; }
+.lesson-group { margin-bottom: 18px; }
+.lesson-group h2 { font-size: 18px; margin-bottom: 10px; color: var(--muted); }
+.lessons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.card.lesson { position: relative; display: flex; flex-direction: column; gap: 4px; }
+.card.lesson .keys { font-size: 13px; color: var(--accent); }
+.card.lesson .bar { margin-top: 8px; }
+.card.lesson:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lesson-preview .kb { transform-origin: top left; }
+.lesson-preview .kb { --u: 27px; gap: 3px; }
+.lesson-preview .kb-row { gap: 3px; }
+.lesson-preview .key { font-size: 11px; border-radius: 5px; border-bottom-width: 2px; width: calc(var(--u) * var(--w) + 3px * (var(--w) - 1)); }
+.lesson-preview .key.num { font-size: 10px; }
+.lesson-preview .key .sub { display: none; }
+.lesson-preview .key.special { font-size: 9px; }
+.lesson-preview .key.locked { opacity: 0.18; }

@@ -3,6 +3,7 @@
  * yazılanlar soluk, hatalar kırmızı alt çizgili.
  */
 import { h } from './dom';
+import { displayChar, isShortcutChar, NEWLINE } from '../layout/special';
 
 export class TextLine {
   readonly el: HTMLElement;
@@ -10,10 +11,21 @@ export class TextLine {
   private spans: HTMLElement[] = [];
   private pos = 0;
   private ghostPos = -1;
+  /** Her karakterin piksel konumu (özel tuş etiketleri farklı genişlikte olduğu için) */
+  private offsets: number[] | null = null;
+  private onResize = () => {
+    this.offsets = null;
+    this.paint(this.pos, false);
+  };
 
   constructor() {
     this.strip = h('div', { class: 'strip' });
     this.el = h('div', { class: 'textline' }, h('div', { class: 'caret-zone' }), this.strip);
+    window.addEventListener('resize', this.onResize);
+  }
+
+  destroy(): void {
+    window.removeEventListener('resize', this.onResize);
   }
 
   setText(text: string): void {
@@ -22,14 +34,15 @@ export class TextLine {
     const frag = document.createDocumentFragment();
     for (const c of text) {
       const s = document.createElement('span');
-      s.className = c === ' ' ? 'ch sp' : 'ch';
-      s.textContent = c === ' ' ? ' ' : c;
+      s.className = c === ' ' ? 'ch sp' : c === NEWLINE ? 'ch nl' : isShortcutChar(c) ? 'ch tok' : 'ch';
+      s.textContent = c === ' ' ? '\u00a0' : displayChar(c);
       this.spans.push(s);
       frag.appendChild(s);
     }
     this.strip.appendChild(frag);
     this.pos = 0;
     this.ghostPos = -1;
+    this.offsets = null;
     this.paint(0, true);
   }
 
@@ -45,7 +58,7 @@ export class TextLine {
       if (wrongTyped) s.classList.toggle('wrong', wrongTyped.has(i) && i < pos);
     }
     this.pos = pos;
-    this.strip.style.setProperty('--pos', String(pos));
+    this.paint(pos, false);
   }
 
   /** Mevcut konumda hata işareti */
@@ -60,7 +73,7 @@ export class TextLine {
 
   private paint(pos: number, all: boolean): void {
     if (all) this.spans.forEach((s, i) => s.classList.toggle('cur', i === pos));
-    this.strip.style.setProperty('--pos', String(pos));
+    this.strip.style.setProperty('--x', this.xAt(pos) + 'px');
   }
 
   /** Hayalet Yarışı: hayaletin imleci */
@@ -74,6 +87,16 @@ export class TextLine {
   /** Özel vurgu (ör. Hayalet Avı'nda hedef harfler) */
   markChars(pred: (c: string, i: number) => boolean, cls: string): void {
     this.spans.forEach((s, i) => s.classList.toggle(cls, pred(s.textContent ?? '', i)));
+  }
+
+  private xAt(pos: number): number {
+    if (!this.spans.length || !this.strip.isConnected) return 0;
+    if (!this.offsets) {
+      this.offsets = this.spans.map((s) => s.offsetLeft);
+      const last = this.spans[this.spans.length - 1];
+      this.offsets.push(last.offsetLeft + last.offsetWidth);
+    }
+    return this.offsets[Math.min(pos, this.offsets.length - 1)] ?? 0;
   }
 
   spanAt(i: number): HTMLElement | undefined {
