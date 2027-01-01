@@ -31,6 +31,18 @@ npm run build      # tsc tip kontrolü + üretim derlemesi → dist/
 npm run preview    # derlenmiş sürüm → http://localhost:4173/fklavye/
 ```
 
+## F Klavye Usta (`/usta/`)
+
+Aynı depoda, ilk siteden bağımsız ikinci site: geliştirmede `http://localhost:5173/usta/`, yayında `https://<kullanıcı>.github.io/fklavye/usta/`.
+
+- 15 ders. Tuş öğreten her ders 3–6 yeni tuş, her ders 2 yeni kelime ekler; tüm harfler 7 derste biter.
+- Shift, Backspace, Tab, Caps Lock, Enter ve Ctrl kısayolları derslerin içindedir.
+- Akış: Tanışma → Kelimeler → Sınav. Sınav için hız, doğruluk **ve** yeni tuşların her biri hedefe ulaşmalıdır; eksik kalırsa o tuşlara özel Onarım turu gelir ve sınav yinelenir. Sonraki ders o zamana kadar kilitlidir.
+- Hedefi erken tutturan kelime turundan doğrudan geçer; bilen kişi doğrudan sınava girebilir.
+- İlerleme, yarım kalan tur dahil `fklavye-usta:v1` anahtarında saklanır (ilk sitenin kaydından ayrı).
+
+Kod `usta/src/` altındadır: `curriculum.ts` (dersler ve hedefler), `textgen.ts`, `core.ts`, `engine.ts` (kilit ve akış), `store.ts`, `view.ts`, `main.ts`. Klavye düzeni, kelime listesi ve ekran klavyesi `src/` ile ortaktır.
+
 ## Yayınlama (GitHub Pages)
 
 `.github/workflows/deploy.yml`, `main` dalına her push'ta testleri çalıştırır, derler ve GitHub Pages'e yayınlar.
